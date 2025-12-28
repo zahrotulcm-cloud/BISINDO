@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BISINDO Translator</title>
+  <!-- External CSS -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Leap Motion Library - Try v0.6.4 first as it's more stable -->
+  <script src="/js/leap-0.6.4.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>BISINDO TRANSLATOR</h1>
+      <p>Sistem Penerjemah Bahasa Isyarat Indonesia menggunakan Leap Motion<br/>Text-to-Speech & Speech-to-Text</p>
+      <div id="statusIndicator" class="status-indicator"><div class="status-dot"></div><span>Connecting...</span></div>
+    </div>
+
+    <div class="mode-selector">
+      <button class="mode-btn" onclick="openHelpModal()" style="background: #fff3cd; color: #856404; border: 2px solid #ffc107; min-width: 160px;">? Petunjuk Penggunaan</button>
+      <button class="mode-btn active" onclick="switchMode(event, 'sign-to-audio')">Sign to Audio</button>
+      <button class="mode-btn" onclick="switchMode(event, 'audio-to-sign')">Audio to Sign</button>
+    </div>
+
+    <!-- SIGN TO AUDIO MODE -->
+    <div id="sign-to-audio" class="content active">
+      <div class="workspace sign-to-audio-layout">
+        <!-- LEFT: Input & Results -->
+        <div class="sign-left-section">
+          <!-- Leap Motion Canvas Panel -->
+          <div class="panel leap-panel">
+            <div class="panel-title">Leap Motion Input</div>
+            <div class="video-container"><canvas id="canvasOutput" width="640" height="480"></canvas></div>
+            <button class="control-btn" id="leapBtn" onclick="toggleLeapMotion()">▶️ Start Tracking</button>
+            <div class="debug-box" id="debugInfo"></div>
+            <div class="error-msg" id="errorMessage"></div>
+          </div>
+
+          <!-- Results Panel: Detected Letter, Confidence, Top 5 -->
+          <div class="panel sign-results-panel">
+            <!-- Detected Letter -->
+            <div class="result-section">
+              <div class="panel-title">Detected Letter</div>
+              <div class="output-box">
+                <div class="output-text empty" id="detectedLetter">-</div>
+              </div>
+            </div>
+
+            <!-- Letter History & Word Builder -->
+            <div class="result-section">
+              <div class="panel-title">Formed Word</div>
+              <div class="output-box word-output">
+                <div class="output-text empty" id="formedWord">-</div>
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 8px;">
+                <button class="control-btn" style="flex: 1; font-size: 0.8rem; background: #ffa500; color: white;" onclick="removeLastPrediction()">⌫ Back</button>
+                <button class="control-btn" style="flex: 1; font-size: 0.8rem; background: #ff6b6b; color: white;" onclick="clearHistory()">🗑️ Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Kamus BISINDO + Confidence + Auto-Read + Top 5 -->
+        <div class="sign-right-section">
+          <!-- Kamus Image with Zoom Controls -->
+          <div class="kamus-container">
+            <div class="kamus-wrapper" id="kamusWrapper">
+              <img id="kamusImage" src="/data/KAMUS BISINDO.jpg" alt="Kamus BISINDO" class="kamus-image" />
+            </div>
+            <div class="zoom-controls">
+              <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
+              <span class="zoom-level" id="zoomLevel">100%</span>
+              <button class="zoom-btn" id="zoomIn" title="Zoom In">+</button>
+              <button class="zoom-btn reset-btn" id="zoomReset" title="Reset">↺</button>
+            </div>
+          </div>
+          
+          <!-- Confidence Score -->
+          <div class="panel sign-results-panel">
+            <div class="result-section">
+              <div class="panel-title">Confidence Score</div>
+              <div class="confidence-section">
+                <div class="confidence-bar"><div class="confidence-fill" id="confidenceBar"></div></div>
+                <div class="confidence-text" id="confidenceText">Confidence: 0%</div>
+              </div>
+            </div>
+            <!-- Auto-Read Checkbox -->
+            <div class="result-section">
+              <div class="tts-check">
+                <label>
+                  <input type="checkbox" id="ttsToggle" checked>
+                  <span>🔊 Baca Otomatis</span>
+                </label>
+              </div>
+            </div>
+            <!-- Top 5 Predictions -->
+            <div class="result-section">
+              <div class="panel-title">Top 5 Predictions</div>
+              <div class="top5-grid" id="top5Container"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- AUDIO TO SIGN MODE -->
+    <div id="audio-to-sign" class="content">
+      <div class="workspace" style="display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; height: 100% !important;">
+        <!-- LEFT: Speech Input Section -->
+        <div class="panel" style="background: #f4eded !important; padding: 20px !important; display: flex !important; flex-direction: column !important; gap: 12px !important; border-right: 1px solid #ddd !important; overflow-y: auto !important;">
+          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">Speech Input</div>
+          <div class="video-container" style="background: #1a1f2e !important; border-radius: 10px !important; min-height: 250px !important; display: flex !important; align-items: center !important; justify-content: center !important; flex: 1 !important;">
+            <div class="placeholder" id="audio-input" style="text-align: center !important; color: #adb5bd !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: 100% !important;">
+              <div style="font-size: 3rem; margin-bottom: 10px;">🎤</div>
+              <div style="font-size: 0.95rem;">Siap merekam</div>
+            </div>
+          </div>
+          <button class="control-btn" id="voiceBtn" onclick="toggleVoice()" style="padding: 10px 16px !important; background: #d4a5a5 !important; color: white !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; font-weight: 600 !important; min-height: 40px !important;">🎤 Mulai Rekam</button>
+          <div class="error-msg" id="audioErrorMessage"></div>
+        </div>
+
+        <!-- RIGHT: Output & Animation Section -->
+        <div class="panel" style="background: #f4eded !important; padding: 20px !important; overflow-y: auto !important; display: flex !important; flex-direction: column !important; gap: 12px !important;">
+          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">OUTPUT</div>
+          <div class="output-box" style="background: #fff !important; border-radius: 8px !important; padding: 16px !important; text-align: center !important; min-height: 70px !important; display: flex !important; align-items: center !important; justify-content: center !important; border: 1px solid #e9ecef !important;">
+            <div class="output-text empty" id="voiceTranscript" style="font-size: 1.8rem !important; font-weight: 700 !important; color: #502c3d !important; text-transform: uppercase !important;">Transkripsi akan muncul di sini</div>
+          </div>
+          <button class="control-btn" id="repeatBtn" onclick="repeatTranscript()" disabled style="padding: 10px 16px !important; background: #d4a5a5 !important; color: white !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; font-weight: 600 !important; min-height: 40px !important;">Ulangi</button>
+
+          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">ANIMASI BISINDO</div>
+          <div class="video-container" id="signDisplay" style="background: #1a1f2e !important; border-radius: 10px !important; flex: 1 !important; min-height: 200px !important; display: flex !important; align-items: center !important; justify-content: center !important;">
+            <div class="placeholder" style="text-align: center !important; color: #adb5bd !important; font-size: 1rem !important;">ANIMASI akan ditampilkan di sini</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- External JavaScript Files -->
+  <!-- API Client for server communication -->
+  <script src="js/api-client.js"></script>
+  
+  <!-- Leap Motion integration -->
+  <script src="js/modules/leap-motion.js"></script>
+  
+  <!-- Audio & Voice handling -->
+  <script src="js/modules/audio.js"></script>
+
+  <!-- Kamus Zoom controls -->
+  <script src="js/modules/kamus-zoom.js"></script>
+  
+  <!-- UI state management -->
+  <script src="js/ui-manager.js"></script>
+  
+  <!-- Main app initialization -->
+  <script src="js/app.js"></script>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Petunjuk Penggunaan BISINDO TRANSLATOR</h2>
+        <button class="close-btn" onclick="closeHelpModal()">&times;</button>
+      </div>
+
+      <div class="help-section">
+        <h3>📝 Mode Sign to Audio</h3>
+        <p>Mode ini mengkonversi gerakan tangan (sign language) menjadi huruf dan audio.</p>
+        <ol class="step-list">
+          <li><strong>Koneksi Leap Motion:</strong> Pastikan Leap Motion sudah terhubung ke komputer</li>
+          <li><strong>Posisi Tangan:</strong> Letakkan tangan di atas sensor Leap Motion
+            <div style="margin: 15px 0; text-align: center;">
+              <img src="../data/posisi leap.jpeg" alt="Posisi Tangan Leap Motion" style="max-width: 300px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+          </li>
+          <li><strong>Lakukan Gerakan BISINDO:</strong> Lakukan gerakan sesuai dengan huruf yang ingin dikenali. Sistem akan mulai deteksi setelah 1 detik</li>
+          <li><strong>Tunggu Hasil:</strong> Sistem membutuhkan waktu kurang lebih 1,5 detik untuk mendeteksi dan memproses gerakan. Huruf akan ditampilkan dan diucapkan</li>
+        </ol>
+      </div>
+
+      <div class="help-section">
+        <h3>🎤 Mode Audio to Sign</h3>
+        <p>Mode ini mengkonversi rekaman suara (speech) menjadi teks dan animasi gerakan tangan BISINDO.</p>
+        <ol class="step-list">
+          <li><strong>Berikan Izin Mikrofon:</strong> Browser akan meminta izin akses ke mikrofon Anda pada kali pertama</li>
+          <li><strong>Klik "Mulai Rekam":</strong> Tekan tombol untuk mulai merekam suara Anda</li>
+          <li><strong>Ucapkan Teks:</strong> Ucapkan huruf atau kata yang ingin dikonversi menjadi gerakan tangan BISINDO</li>
+          <li><strong>Lihat Hasil:</strong> Transkripsi akan muncul di output, dan animasi gerakan tangan akan ditampilkan secara berurutan</li>
+          <li><strong>Tunggu Proses:</strong> Sistem membutuhkan waktu 2-3 detik untuk mengenali suara dan memproses animasi</li>
+        </ol>
+      </div>
+
+      <div class="help-section">
+        <h3>💡 Tips & Informasi Penting</h3>
+        <ul class="step-list">
+          <li><strong>Browser Kompatibel:</strong> Gunakan Chrome, Edge, atau browser berbasis Chromium untuk hasil terbaik</li>
+          <li><strong>Leap Motion Driver:</strong> Pastikan laptop sudah terinstall Leap Motion Driver (Gemini V5.0 atau lebih baru)</li>
+          <li><strong>Pencahayaan:</strong> Pastikan pencahayaan cukup terang agar sensor Leap Motion dapat mendeteksi tangan dengan akurat</li>
+          <li><strong>Jarak & Posisi:</strong> Letakkan tangan 15-30cm di atas sensor dengan posisi alami. Gerakan lambat dan stabil menghasilkan deteksi lebih akurat</li>
+          <li><strong>Mode Audio to Sign - Izin Mikrofon:</strong> Berikan izin akses mikrofon ketika browser memintanya untuk fitur speech recognition</li>
+          <li><strong>Membentuk Kata (Sign to Audio):</strong> Untuk membentuk kata, ubah posisi tangan setelah huruf sebelumnya terdeteksi (tunggu 2-3 detik)</li>
+          <li><strong>Huruf Didukung:</strong> Sistem mendukung 26 huruf A-Z dalam BISINDO</li>
+          <li><strong>Jika Leap Motion Tidak Terdeteksi:</strong> Periksa koneksi USB, restart Leap Motion Service, atau reinstall driver terbaru</li>
+        </ul>
+      </div>
+
+        <div class="help-section">
+        <h3> Cara install Leap Motion Driver</h3>
+        <ul class="step-list">
+          <li><strong>Buka website resmi Ultraleap:</strong> https://www.ultraleap.com/tracking/ </li>
+          <li><strong>Pilih menu software:</strong> tekan download lalu pilih versi Leap Motion Controller</li>
+          <li><strong>Pilih sistem:</strong> Sesuaikan dengan sistem anda (contoh Windows/Linux)</li>
+          <li><strong>Pilih Driver:</strong> Download Leap Motion Driver (versi Gemini Developer V5.0.0)</li>
+          <li><strong>Install:</strong> Klik kanan lalu run as administrator</li>
+          <li><strong>Uji leap motion:</strong> Sambungkan leap motion ke laptop lalu buka Leap Motion Visualizer </li>
+          <li><strong>Jika muncul tangan 3D bergerak maka install berhasil</li>
+        </ul>
+      </div>
+
+      <div class="help-section" style="background: #f4eded; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <strong>ℹ️ Tentang BISINDO</strong>
+        <p>BISINDO (Bahasa Isyarat Indonesia) adalah bahasa isyarat resmi Indonesia yang digunakan oleh komunitas Tuli Indonesia. Sistem ini membantu mempromosikan dan memfasilitasi pembelajaran BISINDO melalui teknologi kecerdasan buatan.</p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

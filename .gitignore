@@ -1,0 +1,154 @@
+# ================================================================
+# PYTHON & VIRTUAL ENVIRONMENT
+# ================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ================================================================
+# IDE & EDITORS
+# ================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+.netrc
+
+# ================================================================
+# ENVIRONMENT VARIABLES - CRITICAL FOR SECURITY!
+# ================================================================
+.env
+.env.local
+.env.*.local
+.env.production  # Keep this LOCAL, sync manually
+.env.development
+
+# ================================================================
+# LOGS & TEMPORARY FILES
+# ================================================================
+logs/
+*.log
+*.log.*
+bisindo_api.log
+
+# ================================================================
+# DATABASE FILES
+# ================================================================
+*.db
+*.sqlite
+*.sqlite3
+bisindo_prod.db
+*.backup
+
+# ================================================================
+# CACHE & PYTEST
+# ================================================================
+.cache/
+.pytest_cache/
+.mypy_cache/
+.hypothesis/
+
+# ================================================================
+# LARGE MODEL & DATA FILES - HOST SEPARATELY
+# ================================================================
+artifacts/best_model.onnx
+artifacts/scaler.pkl
+sign_images/
+*.model
+*.pkl
+*.joblib
+
+# ================================================================
+# NODE MODULES (if applicable)
+# ================================================================
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# ================================================================
+# BUILD OUTPUTS
+# ================================================================
+dist/
+build/
+*.tar.gz
+*.zip
+
+# ================================================================
+# TESTING
+# ================================================================
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.nose*
+
+# ================================================================
+# EDITOR BACKUPS
+# ================================================================
+*.bak
+*.swp
+*.swo
+*~
+.#*
+
+# ================================================================
+# SYSTEM FILES
+# ================================================================
+.DS_Store
+Thumbs.db
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ================================================================
+# SENSITIVE DATA - NEVER COMMIT
+# ================================================================
+secrets.json
+credentials.json
+*.key
+*.pem
+*.cert
+config/secrets*
+
+# ================================================================
+# IDE SPECIFIC
+# ================================================================
+.idea/
+*.iml
+.gradle
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+

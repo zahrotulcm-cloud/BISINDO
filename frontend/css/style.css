@@ -1,0 +1,1256 @@
+/* BISINDO Translator - Main Stylesheet */
+
+/* ============================================================
+   GLOBAL STYLES
+   ============================================================ */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell;
+  background: white;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ============================================================
+   LAYOUT & CONTAINERS
+   ============================================================ */
+.container {
+  max-width: 100%;
+  background: white;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ============================================================
+   HEADER SECTION
+   ============================================================ */
+.header {
+  background: #fcf3f3;
+  padding: 24px 20px;
+  text-align: center;
+  border-bottom: 2px solid #e9ecef;
+  flex-shrink: 0;
+}
+
+.header h1 {
+  color: #502c3d;
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.header p {
+  color: #7d6c76;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Status Indicator */
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  background: #e9ecef;
+  color: #6c757d;
+}
+
+.status-indicator.connected {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6c757d;
+  animation: pulse 1.5s infinite;
+}
+
+.status-indicator.connected .status-dot {
+  background: #28a745;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ============================================================
+   MODE SELECTOR
+   ============================================================ */
+.mode-selector {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 20px;
+  flex-shrink: 0;
+  background: #fff;
+}
+
+.mode-btn {
+  flex: 0 1 auto;
+  padding: 10px 24px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #e9ecef;
+  color: #495057;
+  transition: all 0.2s;
+  min-width: 140px;
+}
+
+.mode-btn.active {
+  background: #d4a5a5;
+  color: #fff;
+}
+
+.mode-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   CONTENT & WORKSPACE
+   ============================================================ */
+.content {
+  display: none;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.content.active {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.content.active .workspace {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+/* Default workspace - DO NOT USE for audio-to-sign */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #f4eded;
+}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel {
+  background: #f4eded;
+  border-right: none;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel:last-child {
+  border-right: none;
+  background: #f4eded;
+}
+
+.panel-title {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-bottom: 12px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================
+   VIDEO CONTAINER & CANVAS
+   ============================================================ */
+.video-container {
+  flex: 1;
+  background: #0f172a;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 250px;
+  max-height: 70vh;
+  margin-bottom: 12px;
+}
+
+.video-container canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.placeholder {
+  text-align: center;
+  color: #adb5bd;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* ============================================================
+   OUTPUT BOX & TEXT
+   ============================================================ */
+.output-box {
+  background: #d4a5a5;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  text-align: center;
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel:last-child .output-box {
+  background: #fff;
+}
+
+.output-text {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: #5a3636;
+}
+
+.output-text.empty {
+  font-size: 1rem;
+  color: #adb5bd;
+  font-weight: 500;
+}
+
+/* ============================================================
+   CONTROL BUTTONS
+   ============================================================ */
+.control-btn {
+  padding: 10px 16px;
+  background: #fff;
+  border: 2px solid #d4a5a5;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #5a3636;
+  transition: all 0.2s;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.control-btn:hover:not(:disabled) {
+  background: #d4a5a5;
+  color: #fff;
+}
+
+.control-btn.active,
+.control-btn.recording {
+  background: #dc3545;
+  border-color: #dc3545;
+  color: #fff;
+}
+
+.control-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   TTS & VOICE CONTROLS
+   ============================================================ */
+.tts-check {
+  display: flex !important;
+  visibility: visible !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 10px !important;
+  background: #ffffff !important;
+  border-radius: 6px;
+  border: 1px solid #d4a5a5 !important;
+  width: 100%;
+  height: auto;
+}
+
+.tts-check label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #495057;
+  margin: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tts-check input {
+  accent-color: #d4a5a5;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+
+.tts-check input:checked {
+  background-color: #d4a5a5;
+  border-color: #d4a5a5;
+}
+
+.voice-select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #d4a5a5;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  margin: 8px 0;
+}
+
+/* ============================================================
+   CONFIDENCE BAR
+   ============================================================ */
+.confidence-section {
+  display: block !important;
+  visibility: visible !important;
+  margin: 10px 0;
+  width: 100%;
+}
+
+.confidence-bar {
+  display: block !important;
+  visibility: visible !important;
+  height: 5px;
+  background: #e9ecef;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+  width: 100%;
+}
+
+.confidence-fill {
+  display: block !important;
+  height: 100%;
+  background: linear-gradient(90deg, #28a745, #20c997);
+  width: 0%;
+}
+
+.confidence-text {
+  display: block !important;
+  visibility: visible !important;
+  font-size: 0.75rem;
+  color: #6c757d;
+  text-align: center;
+  width: 100%;
+}
+
+/* ============================================================
+   TOP 5 PREDICTIONS
+   ============================================================ */
+.top5-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.detection-item {
+  background: #f8f9fa;
+  padding: 8px;
+  border-radius: 5px;
+  text-align: center;
+  border: 1px solid #e9ecef;
+}
+
+.detection-item.active {
+  border-color: #d4a5a5;
+  background: #fef5f5;
+}
+
+.detection-item .letter {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #5a3636;
+}
+
+.detection-item .prob {
+  font-size: 0.7rem;
+  color: #6c757d;
+  margin-top: 3px;
+}
+
+/* ============================================================
+   ERROR MESSAGES
+   ============================================================ */
+.error-msg {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 10px;
+  border-radius: 5px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  display: none;
+}
+
+.error-msg.show {
+  display: block;
+}
+
+/* ============================================================
+   MODAL STYLES
+   ============================================================ */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  animation: fadeIn 0.3s ease-in;
+}
+
+.modal.show {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-content {
+  background-color: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #d4a5a5;
+  padding-bottom: 15px;
+}
+
+.modal-header h2 {
+  color: #502c3d;
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.8rem;
+  cursor: pointer;
+  color: #6c757d;
+  transition: color 0.2s;
+}
+
+.close-btn:hover {
+  color: #d4a5a5;
+}
+
+/* ============================================================
+   HELP MODAL CONTENT
+   ============================================================ */
+.help-section {
+  margin-bottom: 20px;
+}
+
+.help-section h3 {
+  color: #5a3636;
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-section p {
+  color: #495057;
+  line-height: 1.6;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+.step-list {
+  background: #f4eded;
+  padding: 15px;
+  border-radius: 6px;
+  border-left: 4px solid #d4a5a5;
+}
+
+.step-list li {
+  margin-bottom: 10px;
+  color: #495057;
+  line-height: 1.5;
+}
+
+.step-list li strong {
+  color: #5a3636;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.feature-card {
+  background: #fef5f5;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #d4a5a5;
+}
+
+.feature-card strong {
+  color: #5a3636;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.feature-card p {
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* ============================================================
+   DEBUG BOX
+   ============================================================ */
+.debug-box {
+  background: #1a1a1a;
+  color: #0f0;
+  padding: 8px;
+  border-radius: 5px;
+  font-family: monospace;
+  font-size: 0.75rem;
+  max-height: 100px;
+  overflow-y: auto;
+  margin-top: 8px;
+  display: none;
+}
+
+.debug-box.show {
+  display: block;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeInOut {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* ============================================================
+   SIGN TO AUDIO LAYOUT - NEW DESIGN
+   ============================================================ */
+.workspace.sign-to-audio-layout {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+.workspace.sign-to-audio-layout .panel {
+  padding: 0 !important;
+  overflow: hidden !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+
+.sign-left-section {
+  display: flex;
+  flex-direction: column;
+  background: #f4eded;
+  border-right: 1px solid #ddd;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.leap-panel {
+  flex: 0 1 auto;
+  overflow: hidden;
+  padding: 6px;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.leap-panel .panel-title {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.leap-panel .video-container {
+  flex: 1 1 auto;
+  min-height: 160px;
+  max-height: 200px;
+  margin-bottom: 0;
+}
+
+.leap-panel .control-btn {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  min-height: 40px;
+}
+
+.leap-panel .debug-box,
+.leap-panel .error-msg {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  max-height: 30px;
+  overflow: hidden;
+}
+
+.sign-results-panel {
+  flex: 1;
+  background: #f9f7f7;
+  border-top: 1px solid #ddd;
+  padding: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  width: 100%;
+}
+
+.result-section {
+  margin-bottom: 2px;
+}
+
+.result-section:last-child {
+  margin-bottom: 0;
+}
+
+.sign-right-section {
+  background: white;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-shrink: 1;
+  width: 100%;
+  height: 100%;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.sign-right-section > .kamus-container {
+  flex: 0 1 320px;
+  max-height: 320px;
+  min-height: 0;
+}
+
+.sign-right-section > .sign-results-panel {
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
+
+/* Compact styling for sign-results-panel */
+.sign-right-section > .sign-results-panel {
+  padding: 3px 5px;
+  border-bottom: 1px solid #f0f0f0;
+  margin: 0;
+}
+
+.sign-results-panel .output-box {
+  min-height: 24px;
+  max-height: 28px;
+  padding: 2px;
+}
+
+.sign-results-panel .output-text {
+  font-size: 1.3rem;
+  padding: 1px 2px;
+}
+
+.sign-results-panel .tts-check {
+  margin: 0;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.65rem;
+}
+
+.sign-results-panel .tts-check label {
+  font-size: 0.7rem;
+  margin: 0;
+}
+
+.sign-results-panel .tts-check input {
+  width: 13px;
+  height: 13px;
+}
+
+.sign-results-panel .confidence-section {
+  margin: 0;
+}
+
+.sign-results-panel .confidence-bar {
+  height: 4px;
+  margin-bottom: 3px;
+}
+
+.sign-results-panel .confidence-text {
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.sign-results-panel .panel-title {
+  font-size: 0.65rem;
+  margin-top: 0;
+  margin-bottom: 2px;
+  letter-spacing: 0.5px;
+}
+
+.sign-results-panel .top5-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.sign-results-panel .detection-item {
+  background: white;
+  border: 1px solid #e9ecef;
+  padding: 2px 1px;
+  border-radius: 2px;
+  font-size: 0.6rem;
+}
+
+.sign-results-panel .detection-item.active {
+  border-color: #d4a5a5;
+  background: #fff5f5;
+  font-weight: bold;
+}
+
+.sign-results-panel .detection-item .letter {
+  font-size: 1rem;
+}
+
+.sign-results-panel .detection-item .prob {
+  font-size: 0.65rem;
+}
+
+.kamus-panel {
+  padding: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kamus-title {
+  font-size: 0.85rem;
+  color: #502c3d;
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  display: none;
+}
+
+/* Zoom Container */
+.kamus-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: white;
+  border-bottom: none;
+  width: 100%;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+}
+
+.kamus-wrapper {
+  width: 100%;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  position: relative;
+  min-height: 0;
+  padding: 0;
+}
+
+.kamus-image {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  transition: transform 0.3s ease;
+  cursor: grab;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.kamus-image:active {
+  cursor: grabbing;
+}
+
+.kamus-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  transition: transform 0.3s ease;
+  cursor: grab;
+}
+
+.kamus-wrapper img:active {
+  cursor: grabbing;
+}
+
+/* Zoom Controls */
+.zoom-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  background: #f8f9fa;
+  border-top: 1px solid #e9ecef;
+  width: 100%;
+  margin: 0;
+}
+
+.zoom-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background: white;
+  color: #495057;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-btn:hover {
+  background: #e9ecef;
+  border-color: #adb5bd;
+  transform: scale(1.05);
+}
+
+.zoom-btn:active {
+  transform: scale(0.95);
+}
+
+.zoom-btn.reset-btn {
+  background: #d4a5a5;
+  color: white;
+  border-color: #d4a5a5;
+}
+
+.zoom-btn.reset-btn:hover {
+  background: #c89090;
+  border-color: #c89090;
+}
+
+.zoom-level {
+  font-size: 10px;
+  font-weight: 600;
+  color: #495057;
+  min-width: 35px;
+  text-align: center;
+}
+
+.kamus-info {
+  font-size: 0.65rem;
+  color: #7d6c76;
+  text-align: center;
+  display: none;
+  line-height: 1.2;
+  padding: 0 6px;
+}
+
+/* ============================================================
+   AUTO WORD BUILDER STYLES
+   ============================================================ */
+
+/* Formed Word Output */
+.word-output {
+  background: linear-gradient(135deg, #fff5f7 0%, #f0e8f8 100%);
+  border: 2px solid #d4c5ff;
+  min-height: 32px;
+  max-height: 40px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.word-output .output-text {
+  font-family: 'Courier New', monospace;
+  letter-spacing: 2px;
+  font-size: 1.1rem;
+  color: #502c3d;
+  font-weight: 700;
+  min-height: auto;
+  text-align: center;
+}
+
+.word-output .output-text.empty {
+  color: #bbb;
+  letter-spacing: 1px;
+}
+
+/* Desktop only - no responsive design needed */
+
+/* ============================================================
+   AUDIO TO SIGN LAYOUT - NEW DESIGN
+   ============================================================ */
+
+/* Audio to Sign Workspace Layout */
+/* AUDIO TO SIGN LAYOUT - REMOVED (using inline flex layout instead) */
+/* Old grid-based layout disabled - now uses flex column layout */
+
+/* Panel Titles in Audio to Sign */
+.audio-to-sign-layout .panel-title {
+  font-size: 0.7rem;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  margin-top: 0;
+}
+
+/* Speech Input Container */
+.audio-to-sign-layout .panel:first-child .video-container {
+  min-height: 280px;
+  max-height: none;
+  background: #1a1f2e;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+/* Output Transcript */
+.audio-to-sign-layout #voiceTranscript {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #502c3d;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.audio-to-sign-layout #voiceTranscript.empty {
+  color: #adb5bd;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Output Box */
+.audio-to-sign-layout .output-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  border: 1px solid #e9ecef;
+}
+
+/* Voice Controls */
+.audio-to-sign-layout .control-btn {
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  min-height: 40px;
+  margin-bottom: 0;
+}
+
+/* Repeat Button */
+.audio-to-sign-layout #repeatBtn {
+  margin-bottom: 12px;
+}
+
+/* Sign Display Container */
+.audio-to-sign-layout #signDisplay {
+  flex: 1;
+  min-height: 250px;
+  max-height: none;
+  background: #1a1f2e;
+  border-radius: 10px;
+  margin-bottom: 0;
+}
+
+/* Error Message */
+.audio-to-sign-layout .error-msg {
+  font-size: 0.8rem;
+  color: #dc3545;
+  padding: 8px 12px;
+  background: #f8d7da;
+  border-radius: 6px;
+  border: 1px solid #f5c6cb;
+  display: none;
+}
+
+.audio-to-sign-layout .error-msg.show {
+  display: block;
+}
+
+/* Voice Select Dropdown */
+.audio-to-sign-layout .voice-select {
+  margin-bottom: 12px;
+}
+
+.audio-to-sign-layout .voice-select select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: white;
+  color: #333;
+}
+
+/* OLD STYLES - REMOVED - Now using inline flex layout instead of grid */
+/* #audio-to-sign .workspace {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  background: white !important;
+} */
+
+/* Left Panel - Speech Input */
+#audio-to-sign .workspace .panel:first-child {
+  background: #f4eded;
+  border-right: none;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+/* Right Panel - Output & Animation */
+#audio-to-sign .workspace .panel:last-child {
+  background: #f4eded;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+/* Panel Titles in Audio to Sign */
+#audio-to-sign .panel-title {
+  font-size: 0.7rem;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  margin-top: 0;
+}
+
+/* Speech Input Container */
+#audio-to-sign .panel:first-child .video-container {
+  min-height: 200px;
+  max-height: 280px;
+  background: #1a1f2e;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+/* Output Transcript */
+#audio-to-sign #voiceTranscript {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #502c3d;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#audio-to-sign #voiceTranscript.empty {
+  color: #adb5bd;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Output Box */
+#audio-to-sign .output-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  border: 1px solid #e9ecef;
+}
+
+/* Voice Controls */
+#audio-to-sign .control-btn {
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  min-height: 40px;
+  margin-bottom: 0;
+}
+
+/* Repeat Button */
+#audio-to-sign #repeatBtn {
+  margin-bottom: 12px;
+}
+
+/* Sign Display Container */
+#audio-to-sign #signDisplay {
+  flex: 1;
+  min-height: 250px;
+  max-height: none;
+  background: #1a1f2e;
+  border-radius: 10px;
+  margin-bottom: 0;
+}
+
+/* Error Message */
+#audio-to-sign .error-msg {
+  font-size: 0.8rem;
+  color: #dc3545;
+  padding: 8px 12px;
+  background: #f8d7da;
+  border-radius: 6px;
+  border: 1px solid #f5c6cb;
+  display: none;
+}
+
+#audio-to-sign .error-msg.show {
+  display: block;
+}
+
+/* Voice Select Dropdown */
+#audio-to-sign .voice-select {
+  margin-bottom: 12px;
+}
+
+#audio-to-sign .voice-select select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: white;
+  color: #333;
+}
+
