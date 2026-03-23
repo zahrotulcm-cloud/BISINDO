@@ -4,55 +4,67 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BISINDO Translator</title>
-  <!-- External CSS -->
+  <!-- CSS: styling untuk layout, buttons, panels -->
   <link rel="stylesheet" href="css/style.css">
-  <!-- Leap Motion Library - Try v0.6.4 first as it's more stable -->
+  <!-- Leap Motion library v0.6.4 (stabil untuk WebSocket) -->
   <script src="/js/leap-0.6.4.min.js"></script>
 </head>
 <body>
   <div class="container">
+    <!-- HEADER: Title & Status indicator (online/offline) -->
     <div class="header">
       <h1>BISINDO TRANSLATOR</h1>
       <p>Sistem Penerjemah Bahasa Isyarat Indonesia menggunakan Leap Motion<br/>Text-to-Speech & Speech-to-Text</p>
+      <!-- Status indicator: green=online, red=offline (updated by health check) -->
       <div id="statusIndicator" class="status-indicator"><div class="status-dot"></div><span>Connecting...</span></div>
     </div>
 
+    <!-- MODE SELECTOR: Switch antara Sign-to-Audio vs Audio-to-Sign -->
     <div class="mode-selector">
       <button class="mode-btn" onclick="openHelpModal()" style="background: #fff3cd; color: #856404; border: 2px solid #ffc107; min-width: 160px;">? Petunjuk Penggunaan</button>
+      <!-- Sign-to-Audio: gesture → text-to-speech -->
       <button class="mode-btn active" onclick="switchMode(event, 'sign-to-audio')">Sign to Audio</button>
+      <!-- Audio-to-Sign: speech-to-text → gesture images -->
       <button class="mode-btn" onclick="switchMode(event, 'audio-to-sign')">Audio to Sign</button>
     </div>
 
-    <!-- SIGN TO AUDIO MODE -->
+    <!-- ===== MODE 1: SIGN-TO-AUDIO (Gesture Recognition) ===== -->
     <div id="sign-to-audio" class="content active">
       <div class="workspace sign-to-audio-layout">
-        <!-- LEFT: Input & Results -->
+        <!-- LEFT PANEL: Leap Motion video + Results -->
         <div class="sign-left-section">
-          <!-- Leap Motion Canvas Panel -->
+          <!-- Leap Motion Canvas: real-time video dari gesture -->
           <div class="panel leap-panel">
             <div class="panel-title">Leap Motion Input</div>
+            <!-- Canvas 640x480: drawn by leap-motion.js::onFrame() -->
             <div class="video-container"><canvas id="canvasOutput" width="640" height="480"></canvas></div>
+            <!-- Start/Stop button: toggle Leap Motion tracking -->
             <button class="control-btn" id="leapBtn" onclick="toggleLeapMotion()">▶️ Start Tracking</button>
+            <!-- Debug info: showing Leap Motion data -->
             <div class="debug-box" id="debugInfo"></div>
+            <!-- Error messages: connection issues -->
             <div class="error-msg" id="errorMessage"></div>
           </div>
 
-          <!-- Results Panel: Detected Letter, Confidence, Top 5 -->
+          <!-- Results Panel: Detected letter, formed word, confidence -->
           <div class="panel sign-results-panel">
-            <!-- Detected Letter -->
+            <!-- Detected Letter: latest prediction from model -->
             <div class="result-section">
               <div class="panel-title">Detected Letter</div>
               <div class="output-box">
+                <!-- Updated by updateDetectedLetter() in leap-motion.js -->
                 <div class="output-text empty" id="detectedLetter">-</div>
               </div>
             </div>
 
-            <!-- Letter History & Word Builder -->
+            <!-- Formed Word: accumulated letters (spelling) -->
             <div class="result-section">
               <div class="panel-title">Formed Word</div>
               <div class="output-box word-output">
+                <!-- User spell letters satu-satu, accumulated di sini -->
                 <div class="output-text empty" id="formedWord">-</div>
               </div>
+              <!-- Undo/Clear buttons untuk formed word -->
               <div style="display: flex; gap: 6px; margin-top: 8px;">
                 <button class="control-btn" style="flex: 1; font-size: 0.8rem; background: #ffa500; color: white;" onclick="removeLastPrediction()">⌫ Back</button>
                 <button class="control-btn" style="flex: 1; font-size: 0.8rem; background: #ff6b6b; color: white;" onclick="clearHistory()">🗑️ Clear</button>
@@ -61,13 +73,15 @@
           </div>
         </div>
 
-        <!-- RIGHT: Kamus BISINDO + Confidence + Auto-Read + Top 5 -->
+        <!-- RIGHT PANEL: Kamus BISINDO + Confidence + Top 5 + Auto-Read -->
         <div class="sign-right-section">
-          <!-- Kamus Image with Zoom Controls -->
+          <!-- Kamus BISINDO: reference image untuk semua gesture A-Z -->
           <div class="kamus-container">
+            <!-- Zoomable image container -->
             <div class="kamus-wrapper" id="kamusWrapper">
               <img id="kamusImage" src="/data/KAMUS BISINDO.jpg" alt="Kamus BISINDO" class="kamus-image" />
             </div>
+            <!-- Zoom controls: +, -, reset zoom level -->
             <div class="zoom-controls">
               <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
               <span class="zoom-level" id="zoomLevel">100%</span>
@@ -76,16 +90,18 @@
             </div>
           </div>
           
-          <!-- Confidence Score -->
+          <!-- Confidence Score: visual bar menunjukkan model certainty -->
           <div class="panel sign-results-panel">
             <div class="result-section">
               <div class="panel-title">Confidence Score</div>
+              <!-- Confidence bar: width = confidence * 100% -->
               <div class="confidence-section">
                 <div class="confidence-bar"><div class="confidence-fill" id="confidenceBar"></div></div>
+                <!-- Confidence percentage text -->
                 <div class="confidence-text" id="confidenceText">Confidence: 0%</div>
               </div>
             </div>
-            <!-- Auto-Read Checkbox -->
+            <!-- Auto-Read Toggle: otomatis speak detected letter via TTS -->
             <div class="result-section">
               <div class="tts-check">
                 <label>
@@ -94,72 +110,84 @@
                 </label>
               </div>
             </div>
-            <!-- Top 5 Predictions -->
+            <!-- Top 5 Predictions: ranked list dengan probability bars -->
             <div class="result-section">
               <div class="panel-title">Top 5 Predictions</div>
+              <!-- Populated by updateTop5Predictions() in leap-motion.js -->
               <div class="top5-grid" id="top5Container"></div>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <!-- AUDIO TO SIGN MODE -->
+
+    <!-- ===== MODE 2: AUDIO-TO-SIGN (Speech Recognition) ===== -->
     <div id="audio-to-sign" class="content">
       <div class="workspace" style="display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; height: 100% !important;">
-        <!-- LEFT: Speech Input Section -->
+        <!-- LEFT PANEL: Voice input & recording -->
         <div class="panel" style="background: #f4eded !important; padding: 20px !important; display: flex !important; flex-direction: column !important; gap: 12px !important; border-right: 1px solid #ddd !important; overflow-y: auto !important;">
-          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">Speech Input</div>
+          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">Voice Input (STT)</div>
+          <!-- Microphone visual: shows recording status -->
           <div class="video-container" style="background: #1a1f2e !important; border-radius: 10px !important; min-height: 250px !important; display: flex !important; align-items: center !important; justify-content: center !important; flex: 1 !important;">
             <div class="placeholder" id="audio-input" style="text-align: center !important; color: #adb5bd !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: 100% !important;">
               <div style="font-size: 3rem; margin-bottom: 10px;">🎤</div>
               <div style="font-size: 0.95rem;">Siap merekam</div>
             </div>
           </div>
+          <!-- Record button: start/stop voice recording via Web Speech API -->
           <button class="control-btn" id="voiceBtn" onclick="toggleVoice()" style="padding: 10px 16px !important; background: #d4a5a5 !important; color: white !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; font-weight: 600 !important; min-height: 40px !important;">🎤 Mulai Rekam</button>
+          <!-- Error messages: microphone issues, STT errors -->
           <div class="error-msg" id="audioErrorMessage"></div>
         </div>
 
-        <!-- RIGHT: Output & Animation Section -->
+        <!-- RIGHT PANEL: Output text & gesture animation -->
         <div class="panel" style="background: #f4eded !important; padding: 20px !important; overflow-y: auto !important; display: flex !important; flex-direction: column !important; gap: 12px !important;">
           <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">OUTPUT</div>
+          <!-- Transcript output: shows STT result (text) -->
           <div class="output-box" style="background: #fff !important; border-radius: 8px !important; padding: 16px !important; text-align: center !important; min-height: 70px !important; display: flex !important; align-items: center !important; justify-content: center !important; border: 1px solid #e9ecef !important;">
+            <!-- Updated by audio.js::onResult() with STT text -->
             <div class="output-text empty" id="voiceTranscript" style="font-size: 1.8rem !important; font-weight: 700 !important; color: #502c3d !important; text-transform: uppercase !important;">Transkripsi akan muncul di sini</div>
           </div>
+          <!-- Repeat button: replay TTS of recognized text -->
           <button class="control-btn" id="repeatBtn" onclick="repeatTranscript()" disabled style="padding: 10px 16px !important; background: #d4a5a5 !important; color: white !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; font-weight: 600 !important; min-height: 40px !important;">Ulangi</button>
 
-          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">ANIMASI BISINDO</div>
-          <div class="video-container" id="signDisplay" style="background: #1a1f2e !important; border-radius: 10px !important; flex: 1 !important; min-height: 200px !important; display: flex !important; align-items: center !important; justify-content: center !important;">
-            <div class="placeholder" style="text-align: center !important; color: #adb5bd !important; font-size: 1rem !important;">ANIMASI akan ditampilkan di sini</div>
+          <!-- Gesture animation display -->
+          <div class="panel-title" style="font-size: 0.8rem !important; color: #6c757d !important; margin-bottom: 0 !important; font-weight: 700 !important;">ANIMASI BISINDO (Gesture Images)</div>
+          <!-- Sign display: shows gesture images untuk setiap letter dari text -->
+          <div class="video-container" id="signDisplay" style="background: #1a1f2e !important; border-radius: 10px !important; flex: 1 !important; min-height: 200px !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important;">
+            <!-- Images populated by audio.js::displaySignSequence() -->
+            <div class="placeholder" style="text-align: center !important; color: #adb5bd !important; font-size: 1rem !important;">Gesture images akan ditampilkan di sini</div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- External JavaScript Files -->
-  <!-- API Client for server communication -->
+  <!-- ===== EXTERNAL JAVASCRIPT MODULES ===== -->
+  <!-- HTTP client: fetchPrediction(), fetchSignAsset(), submitFeedback(), etc -->
   <script src="js/api-client.js"></script>
   
-  <!-- Leap Motion integration -->
+  <!-- Leap Motion: onFrame(), extract 278 features, send /predict request -->
   <script src="js/modules/leap-motion.js"></script>
   
-  <!-- Audio & Voice handling -->
+  <!-- Audio & STT/TTS: Web Speech API, voice recognition, text-to-speech -->
   <script src="js/modules/audio.js"></script>
 
-  <!-- Kamus Zoom controls -->
+  <!-- Kamus zoom: pan & zoom controls untuk BISINDO dictionary image -->
   <script src="js/modules/kamus-zoom.js"></script>
   
-  <!-- UI state management -->
+  <!-- UI manager: switchMode(), updateUI, modal controls -->
   <script src="js/ui-manager.js"></script>
   
-  <!-- Main app initialization -->
+  <!-- App init: health check, event listeners, page load setup -->
   <script src="js/app.js"></script>
 
-  <!-- Help Modal -->
+  <!-- ===== HELP MODAL ===== -->
   <div id="helpModal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
         <h2>Petunjuk Penggunaan BISINDO TRANSLATOR</h2>
+        <!-- Close button: onclick handler di ui-manager.js -->
         <button class="close-btn" onclick="closeHelpModal()">&times;</button>
       </div>
 

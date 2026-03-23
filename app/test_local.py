@@ -49,7 +49,13 @@ from app.schemas import (
 load_dotenv()
 
 # ============================================================
-# 📝 Logging Configuration
+# � Project Root Path Configuration
+# ============================================================
+# Get project root directory (parent of app/ folder)
+PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+
+# ============================================================
+# �📝 Logging Configuration
 # ============================================================
 logging.basicConfig(
     level=logging.INFO,
@@ -200,7 +206,7 @@ async def startup_events():
 
     except Exception as e:
         prediction_service = None
-        logger.exception("❌ Unexpected error while loading artifacts: %s", e)
+        logger.exception("[ERROR] Unexpected error while loading artifacts: %s", e)
 
     logger.info("=" * 70)
     logger.info("[OK] BISINDO API READY!")
@@ -212,16 +218,16 @@ async def shutdown_events():
     logger.info("[SHUTDOWN] BISINDO API Shutting down...")
 
 # ============================================================
-# 🌐 Templates & Static Files
+#  Templates & Static Files
 # ============================================================
 try:
     app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
     app.mount("/css", StaticFiles(directory="frontend/css"), name="css")
     app.mount("/data", StaticFiles(directory="data"), name="data")
     app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
-    logger.info("✅ Mounted /js, /css, /data, and /frontend directories")
+    logger.info("[OK] Mounted /js, /css, /data, and /frontend directories")
 except Exception as e:
-    logger.warning("⚠️  Could not mount static directories: %s", e)
+    logger.warning("[WARN]  Could not mount static directories: %s", e)
 
 # NOTE: /signs mounting REMOVED - now using database for sign assets
 # See /sign-asset/{label} and /sign-image/{asset_id} endpoints instead
@@ -233,7 +239,7 @@ async def root(request: Request):
         html_path = Path("frontend") / "test_leap.html"
         
         if not html_path.exists():
-            logger.warning("⚠️ test_leap.html not found at %s", html_path.absolute())
+            logger.warning("[WARN] test_leap.html not found at %s", html_path.absolute())
             return HTMLResponse(
                 content="""
                 <html>
@@ -252,11 +258,11 @@ async def root(request: Request):
         with open(html_path, 'r', encoding='utf-8') as f:
             html_content = f.read()
         
-        logger.info("✅ Serving: test_leap.html from %s", html_path.absolute())
+        logger.info("[OK] Serving: test_leap.html from %s", html_path.absolute())
         return HTMLResponse(content=html_content, status_code=200)
         
     except Exception as e:
-        logger.error("❌ Error serving root: %s", e)
+        logger.error("[ERROR] Error serving root: %s", e)
         return HTMLResponse(
             content=f"""
             <html>
@@ -302,7 +308,7 @@ async def get_sign_asset(label: str, db: Session = Depends(get_db)):
     """Get sign asset from database (BUKAN dari folder filesystem)."""
     from app import models
     label = label.upper()
-    logger.info(f"🔍 Requesting sign asset from DB for: {label}")
+    logger.info(f"[DBG] Requesting sign asset from DB for: {label}")
     
     # Query database
     sign_asset = db.query(models.SignAsset).filter(
@@ -311,13 +317,13 @@ async def get_sign_asset(label: str, db: Session = Depends(get_db)):
     ).first()
     
     if not sign_asset:
-        logger.warning(f"⚠️ Sign asset not found in database: {label}")
+        logger.warning(f"[WARN] Sign asset not found in database: {label}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Sign asset for '{label}' not found in database. Ensure it's uploaded and active."
         )
     
-    logger.info(f"✅ Found sign asset in DB for {label}: id={sign_asset.id}, type={sign_asset.type}")
+    logger.info(f"[OK] Found sign asset in DB for {label}: id={sign_asset.id}, type={sign_asset.type}")
     
     return {
         "id": sign_asset.id,
@@ -337,7 +343,7 @@ async def get_sign_image(asset_id: int, db: Session = Depends(get_db)):
     from app import models
     from fastapi.responses import FileResponse
     
-    logger.info(f"📸 Serving sign image: asset_id={asset_id}")
+    logger.info(f"[IMG] Serving sign image: asset_id={asset_id}")
     
     # Query database
     sign_asset = db.query(models.SignAsset).filter(
@@ -346,23 +352,29 @@ async def get_sign_image(asset_id: int, db: Session = Depends(get_db)):
     ).first()
     
     if not sign_asset:
-        logger.warning(f"⚠️ Sign image not found in database: id={asset_id}")
+        logger.warning(f"[WARN] Sign image not found in database: id={asset_id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Sign image with id {asset_id} not found"
         )
     
-    # Serve file from disk (file_path stored in DB)
-    file_path = Path(sign_asset.file_path)
+    # Serve file from disk - convert relative path to absolute using PROJECT_ROOT
+    # Database stores: sign_images/A.png
+    # Convert to: /absolute/path/bisindo/sign_images/A.png
+    relative_path = sign_asset.file_path
+    file_path = PROJECT_ROOT / relative_path
     
     if not file_path.exists():
-        logger.error(f"❌ File on disk not found for id={asset_id}: {file_path}")
+        logger.error(f"[ERROR] File on disk not found for id={asset_id}")
+        logger.error(f"[ERROR] Requested: {relative_path}")
+        logger.error(f"[ERROR] Full path: {file_path}")
+        logger.error(f"[ERROR] Project root: {PROJECT_ROOT}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Image file not found on disk: {file_path}"
+            detail=f"Image file not found: {file_path}"
         )
     
-    logger.info(f"✅ Serving image: {file_path}")
+    logger.info(f"[OK] Serving image: {file_path}")
     
     # Determine media type
     media_type = "image/png" if str(file_path).lower().endswith('.png') else "image/jpeg"
@@ -379,7 +391,7 @@ async def upload_kamus(db: Session = Depends(get_db)):
     
     # Check if file exists
     if not kamus_path.exists():
-        logger.error(f"❌ Kamus file not found: {kamus_path}")
+        logger.error(f"[ERROR] Kamus file not found: {kamus_path}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Kamus file not found at {kamus_path}"
@@ -397,7 +409,7 @@ async def upload_kamus(db: Session = Depends(get_db)):
             existing.media_type = "image/jpeg"
             existing.is_active = True
             db.commit()
-            logger.info(f"✅ Kamus updated in database (id={existing.id})")
+            logger.info(f"[OK] Kamus updated in database (id={existing.id})")
             return {
                 "status": "updated",
                 "id": existing.id,
@@ -417,7 +429,7 @@ async def upload_kamus(db: Session = Depends(get_db)):
             db.add(new_asset)
             db.commit()
             db.refresh(new_asset)
-            logger.info(f"✅ Kamus inserted to database (id={new_asset.id})")
+            logger.info(f"[OK] Kamus inserted to database (id={new_asset.id})")
             return {
                 "status": "created",
                 "id": new_asset.id,
@@ -428,7 +440,7 @@ async def upload_kamus(db: Session = Depends(get_db)):
     
     except Exception as e:
         db.rollback()
-        logger.error(f"❌ Error uploading Kamus: {e}")
+        logger.error(f"[ERROR] Error uploading Kamus: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error uploading Kamus: {str(e)}"
@@ -456,7 +468,7 @@ async def check_input(request: PredictionRequest):
         sample_first_10=X[:10].tolist()
     )
 
-    logger.info("🔍 Input check: %d zeros, %d NaN, %d Inf", zero_count, nan_count, inf_count)
+    logger.info("[DBG] Input check: %d zeros, %d NaN, %d Inf", zero_count, nan_count, inf_count)
     return result
 
 
@@ -480,7 +492,7 @@ async def predict(request_body: PredictionRequest, request: Request):
 
     X = np.array(request_body.features, dtype=np.float32).reshape(1, -1)
 
-    logger.info("📥 Received features - Shape: %s", X.shape)
+    logger.info("[RCV] Received features - Shape: %s", X.shape)
     logger.info("   Raw stats: min=%.3f, max=%.3f, mean=%.3f, std=%.3f", X.min(), X.max(), X.mean(), X.std())
 
     # TIMING: Before scaling
@@ -495,7 +507,7 @@ async def predict(request_body: PredictionRequest, request: Request):
     t_before_inference = time.time()
     scale_time = (t_before_inference - t_before_scale) * 1000
 
-    logger.info("📊 After scaling - min=%.3f, max=%.3f, mean=%.3f", X_scaled.min(), X_scaled.max(), X_scaled.mean())
+    logger.info("[DATA] After scaling - min=%.3f, max=%.3f, mean=%.3f", X_scaled.min(), X_scaled.max(), X_scaled.mean())
 
     input_name = prediction_service.session.get_inputs()[0].name
     output = prediction_service.session.run(None, {input_name: X_scaled})
@@ -504,28 +516,28 @@ async def predict(request_body: PredictionRequest, request: Request):
     t_after_inference = time.time()
     inference_time = (t_after_inference - t_before_inference) * 1000
     
-    # 🔥 FIX: ONNX MLPClassifier returns 2 outputs
+    # [FIX] FIX: ONNX MLPClassifier returns 2 outputs
     # output[0] = class labels (int64) - NOT WHAT WE WANT
     # output[1] = probabilities (float32, shape: [batch, n_classes]) - THIS IS WHAT WE NEED!
     
     if len(output) > 1:
         probs_raw = np.asarray(output[1])  # ← USE OUTPUT[1] FOR PROBABILITIES
-        logger.info("✅ Using output[1] (probabilities) - shape: %s", probs_raw.shape)
+        logger.info("[OK] Using output[1] (probabilities) - shape: %s", probs_raw.shape)
     else:
         # Fallback jika hanya ada 1 output
         probs_raw = np.asarray(output[0])
-        logger.warning("⚠️ Only 1 output detected, using output[0]")
+        logger.warning("[WARN] Only 1 output detected, using output[0]")
 
     # Validasi shape
     if probs_raw.ndim == 1:
         probs_raw = probs_raw.reshape(1, -1)
     
-    logger.info(f"📊 Probabilities: shape={probs_raw.shape}, sum={probs_raw[0].sum():.4f}")
+    logger.info(f"[DATA] Probabilities: shape={probs_raw.shape}, sum={probs_raw[0].sum():.4f}")
 
     # Cek apakah perlu softmax (seharusnya tidak, karena sudah probabilities)
     row_sum = float(np.sum(probs_raw[0]))
     if not (0.99 <= row_sum <= 1.01):
-        logger.warning("⚠️ Probabilities don't sum to 1 (sum=%.4f), applying softmax", row_sum)
+        logger.warning("[WARN] Probabilities don't sum to 1 (sum=%.4f), applying softmax", row_sum)
         probs = softmax(probs_raw)
     else:
         probs = probs_raw
@@ -551,15 +563,15 @@ async def predict(request_body: PredictionRequest, request: Request):
     
     proc_time = (time.time() - start) * 1000
     
-    # ⏱️ DELAY: Ensure consistent 1.5 second response time
+    # [TIME] DELAY: Ensure consistent 1.5 second response time
     delay_needed = max(0, 1500 - proc_time)
     if delay_needed > 0:
-        logger.info(f"⏱️ Delaying {delay_needed:.2f}ms to reach 1.5s target")
+        logger.info(f"[TIME] Delaying {delay_needed:.2f}ms to reach 1.5s target")
         await asyncio.sleep(delay_needed / 1000)
         proc_time = (time.time() - start) * 1000
     
-    logger.info("🎯 Prediction: %s (%.2f%%)", predicted_letter, confidence * 100)
-    logger.info("⏱️ TIMING (ms): Total=%.2f | Scale=%.2f | Inference=%.2f | PostProcess=%.2f", 
+    logger.info("[PRED] Prediction: %s (%.2f%%)", predicted_letter, confidence * 100)
+    logger.info("[TIME] TIMING (ms): Total=%.2f | Scale=%.2f | Inference=%.2f | PostProcess=%.2f", 
                 total_server_time, scale_time, inference_time, post_process_time)
 
     # Log prediction
@@ -587,7 +599,7 @@ async def predict_batch(requests: List[PredictionRequest]):
     ensure_model_ready()
 
     X = np.array([req.features for req in requests], dtype=np.float32)
-    logger.info("📥 Batch prediction: %d samples", len(requests))
+    logger.info("[RCV] Batch prediction: %d samples", len(requests))
 
     try:
         X_scaled = prediction_service.scaler.transform(X).astype(np.float32)
@@ -598,13 +610,13 @@ async def predict_batch(requests: List[PredictionRequest]):
     input_name = prediction_service.session.get_inputs()[0].name
     output = prediction_service.session.run(None, {input_name: X_scaled})
     
-    # 🔥 FIX: Use output[1] for probabilities
+    # [FIX] FIX: Use output[1] for probabilities
     if len(output) > 1:
         probs_raw = np.asarray(output[1])
-        logger.info("✅ Using output[1] (probabilities) for batch")
+        logger.info("[OK] Using output[1] (probabilities) for batch")
     else:
         probs_raw = np.asarray(output[0])
-        logger.warning("⚠️ Only 1 output for batch, using output[0]")
+        logger.warning("[WARN] Only 1 output for batch, using output[0]")
 
     row_sums = probs_raw.sum(axis=1)
     if np.any((row_sums < 0.99) | (row_sums > 1.01)):
@@ -628,7 +640,7 @@ async def predict_batch(requests: List[PredictionRequest]):
         ))
 
     proc_time = (time.time() - start) * 1000
-    logger.info("✅ Batch completed in %.2fms", proc_time)
+    logger.info("[OK] Batch completed in %.2fms", proc_time)
 
     return BatchPredictionResponse(
         predictions=results,
@@ -637,7 +649,7 @@ async def predict_batch(requests: List[PredictionRequest]):
     )
 
 # ============================================================
-# 📊 Analytics Endpoints
+# [DATA] Analytics Endpoints
 # ============================================================
 @app.get("/analytics/stats", tags=["Analytics"])
 async def get_prediction_stats():
@@ -758,11 +770,11 @@ async def auto_save_dataset(request: DatasetSaveRequest, db: Session = Depends(g
         db.commit()
         db.refresh(new_record)
         
-        logger.info(f"✅ [AUTO-SAVE] Saved to MySQL: label={request.label}, id={new_record.id}, features_count={len(request.features)}")
+        logger.info(f"[OK] [AUTO-SAVE] Saved to MySQL: label={request.label}, id={new_record.id}, features_count={len(request.features)}")
         
         return {
             "status": "auto_saved",
-            "message": f"✅ Dataset for '{request.label}' auto-saved to MySQL database",
+            "message": f"[OK] Dataset for '{request.label}' auto-saved to MySQL database",
             "label": str(request.label),
             "record_id": new_record.id,
             "confidence": request.confidence if hasattr(request, 'confidence') else 0.85,
@@ -775,7 +787,7 @@ async def auto_save_dataset(request: DatasetSaveRequest, db: Session = Depends(g
     
     except Exception as e:
         db.rollback()
-        logger.exception(f"❌ [ERROR] Failed to auto-save to MySQL: {e}")
+        logger.exception(f"[ERROR] [ERROR] Failed to auto-save to MySQL: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"Failed to save to MySQL: {str(e)}"
@@ -804,11 +816,11 @@ async def save_to_dataset(request: DatasetSaveRequest, db: Session = Depends(get
         db.commit()
         db.refresh(new_record)
         
-        logger.info(f"✅ [MANUAL-SAVE] Saved to MySQL: label={request.label}, id={new_record.id}")
+        logger.info(f"[OK] [MANUAL-SAVE] Saved to MySQL: label={request.label}, id={new_record.id}")
         
         return {
             "status": "saved",
-            "message": f"✅ Data untuk huruf '{request.label}' berhasil disimpan ke MySQL database",
+            "message": f"[OK] Data untuk huruf '{request.label}' berhasil disimpan ke MySQL database",
             "label": request.label,
             "record_id": new_record.id,
             "feature_count": len(request.features),
@@ -819,7 +831,7 @@ async def save_to_dataset(request: DatasetSaveRequest, db: Session = Depends(get
     
     except Exception as e:
         db.rollback()
-        logger.exception(f"❌ [ERROR] Failed to save to MySQL: {e}")
+        logger.exception(f"[ERROR] [ERROR] Failed to save to MySQL: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"Gagal menyimpan dataset: {str(e)}"
@@ -975,7 +987,7 @@ async def websocket_predict(websocket: WebSocket):
                 input_name = prediction_service.session.get_inputs()[0].name
                 output = prediction_service.session.run(None, {input_name: X_scaled})
                 
-                # 🔥 FIX: Use output[1]
+                # [FIX] FIX: Use output[1]
                 if len(output) > 1:
                     probs_raw = np.asarray(output[1])
                 else:
@@ -991,7 +1003,7 @@ async def websocket_predict(websocket: WebSocket):
                 confidence = float(probs[0][pred_idx])
                 predicted_letter = prediction_service.label_map.get(pred_idx, "UNKNOWN")
                 
-                # 🎯 Track stability untuk auto-save
+                # [PRED] Track stability untuk auto-save
                 stability_info = stability_tracker.update(
                     client_id=client_id,
                     predicted_letter=predicted_letter,
@@ -1054,7 +1066,7 @@ async def clear_logs(confirm: bool = False):
     prediction_stats = defaultdict(int)
     feedback_data = []
     
-    logger.info("🗑️ Logs cleared: %d predictions, %d feedback", logs_count, feedback_count)
+    logger.info("[CLEAR] Logs cleared: %d predictions, %d feedback", logs_count, feedback_count)
     
     return {
         "status": "cleared",
@@ -1064,7 +1076,7 @@ async def clear_logs(confirm: bool = False):
     }
 
 # ============================================================
-# ⚠️ Error Handlers
+# [WARN] Error Handlers
 # ============================================================
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
@@ -1097,15 +1109,15 @@ if __name__ == "__main__":
     print("║" + "  🤟 BISINDO Sign Language Recognition API - Leap Motion".center(68) + "║")
     print("║" + " " * 68 + "║")
     print("╚" + "=" * 68 + "╝")
-    print("\n  📊 Input: 278 features (Left Hand 137 + Right Hand 137 + Padding 4)")
-    print("  🎯 Output: A–Z letter predictions with confidence scores")
+    print("\n  [DATA] Input: 278 features (Left Hand 137 + Right Hand 137 + Padding 4)")
+    print("  [PRED] Output: A–Z letter predictions with confidence scores")
     print("  🔧 Framework: FastAPI + ONNX Runtime + StandardScaler")
     print("\n" + "=" * 70)
-    print("🌐 ENDPOINTS:")
+    print(" ENDPOINTS:")
     print("=" * 70)
     print("\n  Root & UI:")
-    print("    GET  http://localhost:8000/              ✨ Web interface (test_leap.html)")
-    print("    GET  http://localhost:8000/health         Health & model status")
+    print("    GET  http://localhost:8003/              ✨ Web interface (test_leap.html)")
+    print("    GET  http://localhost:8003/health         Health & model status")
     print("\n  Prediction:")
     print("    POST /predict                  Single prediction (278 features)")
     print("    POST /predict/batch            Batch prediction (multiple samples)")
@@ -1121,9 +1133,9 @@ if __name__ == "__main__":
     print("    GET  /diagnostics              Complete system diagnostics")
     print("    POST /admin/clear_logs         Clear internal logs")
     print("\n" + "=" * 70)
-    print("📖 Full API Docs: http://localhost:8000/docs")
-    print("🔍 Alternative UI: http://localhost:8000/recorder (dataset recording)")
+    print("📖 Full API Docs: http://localhost:8003/docs")
+    print("[DBG] Alternative UI: http://localhost:8003/recorder (dataset recording)")
     print("=" * 70)
-    print("\n✅ Starting API server...\n")
+    print("\n[OK] Starting API server...\n")
 
-    uvicorn.run("app.test_local:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")), reload=True)
+    uvicorn.run("app.test_local:app", host="0.0.0.0", port=int(os.getenv("PORT", "8003")), reload=True)

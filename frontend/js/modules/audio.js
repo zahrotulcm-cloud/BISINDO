@@ -245,23 +245,26 @@ async function displaySignSequence(letters) {
 
     // Try to load from database first
     try {
+      console.log(`🔍 Step ${i+1}/${letters.length}: Fetching sign asset for letter ${L}`);
       const data = await fetchSignAsset(L);
+      console.log(`📊 Received sign asset data:`, data);
+      
       const imageUrl = `${API_URL}${data.url}`;
-      console.log(`🖼️ Image URL: ${imageUrl}`);
+      console.log(`🖼️ Constructed image URL: ${imageUrl}`);
 
       const html = `
-        <div style="text-align:center;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;background:#f4eded;">
+        <div style="text-align:center;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:15px;background:#f4eded;box-sizing:border-box;">
           <img 
             src="${imageUrl}" 
             alt="Sign for ${L}" 
-            style="max-width:90%;max-height:80%;object-fit:contain;border-radius:8px;margin-bottom:20px;"
-            onerror="this.nextElementSibling.style.display='block';"
-            onload="console.log('✅ Image loaded from DB: ${L}')"
+            style="max-width:80%;max-height:65%;object-fit:contain;border-radius:8px;"
+            onerror="console.error('❌ Failed to load image:', this.src); this.nextElementSibling.style.display='block';"
+            onload="console.log('✅ Image loaded successfully: ${L}')"
           />
-          <div style="display:none;color:#dc3545;text-align:center;padding:20px;">
-            ❌ Gambar dari database gagal dimuat, menampilkan placeholder
+          <div style="display:none;color:#dc3545;text-align:center;padding:10px;font-weight:bold;max-width:100%;word-break:break-all;font-size:0.8rem;">
+            ❌ Gambar gagal dimuat
           </div>
-          <div style="font-size:2.5rem;font-weight:800;margin-top:10px;color:#d4a5a5;">${L}</div>
+          <div style="font-size:2rem;font-weight:800;margin-top:8px;color:#d4a5a5;">${L}</div>
         </div>
       `;
       wrap.innerHTML = html;
@@ -270,18 +273,19 @@ async function displaySignSequence(letters) {
 
     } catch (e) {
       console.warn(`⚠️ Database asset not found for ${L}: ${e.message}`);
+      console.error(`❌ Error fetching sign asset:`, e);
     }
 
     // If database didn't work, show placeholder with letter
     if (!displayed) {
       const placeholderHtml = `
-        <div style="text-align:center;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;background:linear-gradient(135deg,#f4eded 0%,#ffe4e1 100%);">
-          <div style="font-size:5rem;font-weight:800;color:#d4a5a5;margin-bottom:20px;text-shadow:2px 2px 4px rgba(0,0,0,0.1);">${L}</div>
-          <div style="font-size:1rem;color:#666;margin-top:10px;">
+        <div style="text-align:center;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:15px;background:linear-gradient(135deg,#f4eded 0%,#ffe4e1 100%);box-sizing:border-box;">
+          <div style="font-size:4rem;font-weight:800;color:#d4a5a5;margin-bottom:15px;text-shadow:2px 2px 4px rgba(0,0,0,0.1);">${L}</div>
+          <div style="font-size:0.95rem;color:#666;">
             <strong>Tanda BISINDO untuk huruf ${L}</strong>
           </div>
-          <div style="font-size:0.9rem;color:#999;margin-top:5px;">
-            (Referensi gambar tidak tersedia - gunakan KAMUS BISINDO →)
+          <div style="font-size:0.85rem;color:#999;margin-top:5px;">
+            (Gambar tidak tersedia)
           </div>
         </div>
       `;

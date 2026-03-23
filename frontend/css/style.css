@@ -1254,3 +1254,15 @@ body {
   color: #333;
 }
 
+/* Audio to Sign Animation Container */
+#audio-to-sign #signDisplay {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+#audio-to-sign #signDisplay img {
+  max-width: 85%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
