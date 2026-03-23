@@ -1,0 +1,13 @@
+echo. > .gitignore
+notepad .gitignore
+```
+Lalu isi dengan:
+```
+.env
+__pycache__/
+*.pyc
+*.pyo
+logs/
+*.log
+venv/
+.venv/
